@@ -1,14 +1,16 @@
 
 import os
-import io
-import pandas as pd
-import numpy as np
+import glob
 import streamlit as st
-import plotly.express as px
+import pandas as pd
+import streamlit.components.v1 as components
 
-# ---------------------------------------
-# PAGE CONFIGURATION
-# ---------------------------------------
+from agent_tools import (
+    analyze_dataset,
+    answer_question,
+    compare_years,
+    find_top_categories
+)
 
 st.set_page_config(
     page_title="Multan Road Accident Intelligence",
@@ -16,607 +18,342 @@ st.set_page_config(
     layout="wide"
 )
 
-# ---------------------------------------
-# CUSTOM DESIGN
-# ---------------------------------------
-
-st.markdown("""
-<style>
-.stApp {
-    background-color: #f5f7fb;
-}
-h1, h2, h3 {
-    color: #12304a;
-}
-.metric-card {
-    background: white;
-    padding: 18px;
-    border-radius: 12px;
-    border: 1px solid #e5eaf0;
-}
-</style>
-""", unsafe_allow_html=True)
-
-st.title("🚦 Multan Road Accident Intelligence System")
+st.title("🚦 Multan Road Accident Intelligence")
 st.caption(
-    "Statistical Analysis | GPS Hotspot Mapping | AI Decision Support"
+    "Statistical Analysis and Risk Prediction of Road Accidents | "
+    "Traffic Police Multan"
 )
 
-# ---------------------------------------
-# SESSION STATE
-# ---------------------------------------
-
+# SESSION DATA
 if "datasets" not in st.session_state:
     st.session_state.datasets = {}
 
-# ---------------------------------------
-# SIDEBAR
-# ---------------------------------------
+datasets = st.session_state.datasets
 
+
+def read_file(file):
+    try:
+        if file.name.lower().endswith(".csv"):
+            return pd.read_csv(file)
+        if file.name.lower().endswith(".xlsx"):
+            return pd.read_excel(file)
+    except Exception as e:
+        st.error(f"Error reading {file.name}: {e}")
+    return None
+
+
+# SIDEBAR
 st.sidebar.title("Navigation")
 
 page = st.sidebar.radio(
-    "Select Module",
+    "Select Section",
     [
         "Dashboard",
         "Upload Data",
         "Stage 3 - Statistical Analysis",
-        "Stage 4 - GPS Hotspot Analysis",
+        "Stage 4 - GPS Hotspot Map",
         "AI Agent",
         "About Project"
     ]
 )
 
-st.sidebar.info(
-    "FYP: Statistical Analysis and Risk Prediction "
-    "of Road Accidents in Multan"
-)
 
-# ---------------------------------------
-# HELPER FUNCTIONS
-# ---------------------------------------
+# DASHBOARD
+if page == "Dashboard":
 
-def read_uploaded_file(file):
-    try:
-        if file.name.lower().endswith(".csv"):
-            return pd.read_csv(file)
+    st.header("Project Dashboard")
 
-        if file.name.lower().endswith((".xlsx", ".xls")):
-            return pd.read_excel(file)
+    if datasets:
+        combined = pd.concat(
+            datasets.values(),
+            ignore_index=True
+        )
 
-    except Exception as error:
-        st.error(f"Could not read {file.name}: {error}")
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Loaded Datasets", len(datasets))
+        c2.metric("Total Records", len(combined))
+        c3.metric("Total Columns", len(combined.columns))
 
-    return None
+        st.subheader("Available Datasets")
 
+        for name, df in datasets.items():
+            st.write(f"**{name}** — {len(df)} records")
 
-def find_column(df, keywords):
-    columns = {str(col).lower().strip(): col for col in df.columns}
+        st.subheader("Data Preview")
+        st.dataframe(combined.head(10), use_container_width=True)
 
-    for keyword in keywords:
-        for normalized, original in columns.items():
-            if keyword in normalized:
-                return original
-
-    return None
+    else:
+        st.info("Upload accident datasets to begin analysis.")
 
 
-def numeric_column(df, keywords):
-    col = find_column(df, keywords)
-
-    if col is None:
-        return None
-
-    return pd.to_numeric(df[col], errors="coerce")
-
-
-def dataset_summary(df):
-    return {
-        "records": len(df),
-        "columns": len(df.columns),
-        "missing_values": int(df.isna().sum().sum()),
-        "column_names": list(map(str, df.columns))
-    }
-
-
-def show_download(df, filename):
-    csv = df.to_csv(index=False).encode("utf-8")
-
-    st.download_button(
-        "⬇️ Download CSV",
-        data=csv,
-        file_name=filename,
-        mime="text/csv"
-    )
-
-
-# ---------------------------------------
 # UPLOAD DATA
-# ---------------------------------------
+elif page == "Upload Data":
 
-if page == "Upload Data":
-
-    st.header("📁 Upload Accident Data")
-
-    st.write(
-        "Upload your 2023, 2024, 2025 accident records, "
-        "Stage 3 workbook, GPS dataset or candidate locations."
-    )
+    st.header("Upload Accident Datasets")
 
     uploaded_files = st.file_uploader(
-        "Choose CSV or Excel files",
-        type=["csv", "xlsx", "xls"],
+        "Upload accident CSV or Excel files",
+        type=["csv", "xlsx"],
         accept_multiple_files=True
     )
 
     if uploaded_files:
         for file in uploaded_files:
+            df = read_file(file)
 
-            if file.name not in st.session_state.datasets:
-                df = read_uploaded_file(file)
+            if df is not None:
+                datasets[file.name] = df
 
-                if df is not None:
-                    st.session_state.datasets[file.name] = df
+        st.session_state.datasets = datasets
+        st.success("Datasets loaded successfully.")
 
-                    st.success(
-                        f"{file.name} uploaded successfully."
-                    )
+    if datasets:
+        st.subheader("Loaded Files")
 
-        st.subheader("Uploaded Files")
+        for name, df in datasets.items():
+            st.write(f"**{name}** — {len(df)} records")
 
-        for name, df in st.session_state.datasets.items():
-
-            with st.expander(name):
-                st.write(dataset_summary(df))
-                st.dataframe(df.head(10), use_container_width=True)
-
-    if st.session_state.datasets:
-        if st.button("Clear Uploaded Data"):
-            st.session_state.datasets = {}
-            st.rerun()
+    if st.button("Clear Uploaded Data"):
+        st.session_state.datasets = {}
+        st.rerun()
 
 
-# ---------------------------------------
-# DASHBOARD
-# ---------------------------------------
-
-elif page == "Dashboard":
-
-    st.header("📊 Project Dashboard")
-
-    if not st.session_state.datasets:
-
-        st.warning("Please upload your accident datasets first.")
-
-    else:
-
-        total_records = sum(
-            len(df) for df in st.session_state.datasets.values()
-        )
-
-        total_files = len(st.session_state.datasets)
-
-        total_columns = sum(
-            len(df.columns) for df in st.session_state.datasets.values()
-        )
-
-        c1, c2, c3 = st.columns(3)
-
-        c1.metric("Uploaded Files", total_files)
-        c2.metric("Total Records", f"{total_records:,}")
-        c3.metric("Total Columns", total_columns)
-
-        st.subheader("Available Datasets")
-
-        for name, df in st.session_state.datasets.items():
-
-            st.write(f"**{name}** — {len(df):,} records")
-
-        st.info(
-            "Use the navigation menu to explore statistical "
-            "analysis, GPS mapping and the AI Agent."
-        )
-
-
-# ---------------------------------------
-# STAGE 3 - STATISTICAL ANALYSIS
-# ---------------------------------------
-
+# STAGE 3
 elif page == "Stage 3 - Statistical Analysis":
 
-    st.header("📈 Stage 3: Statistical Analysis")
+    st.header("Stage 3: Statistical Analysis")
 
-    if not st.session_state.datasets:
-
-        st.warning("Upload your accident data first.")
+    if not datasets:
+        st.warning("Please upload accident datasets first.")
 
     else:
-
         selected_file = st.selectbox(
-            "Select accident dataset",
-            list(st.session_state.datasets.keys())
+            "Select Dataset",
+            list(datasets.keys())
         )
 
-        df = st.session_state.datasets[selected_file].copy()
-
-        st.subheader("Dataset Overview")
+        df = datasets[selected_file]
+        summary = analyze_dataset(df)
 
         c1, c2, c3 = st.columns(3)
+        c1.metric("Total Records", summary["total_records"])
+        c2.metric("Total Columns", summary["total_columns"])
+        c3.metric("Duplicate Records", summary["duplicate_records"])
 
-        c1.metric("Total Records", f"{len(df):,}")
-        c2.metric("Total Variables", len(df.columns))
-        c3.metric(
-            "Missing Values",
-            int(df.isna().sum().sum())
-        )
-
-        st.subheader("Data Preview")
+        st.subheader("Dataset Preview")
         st.dataframe(df.head(20), use_container_width=True)
 
-        st.subheader("Data Quality")
+        st.subheader("Missing Values")
+        missing = df.isnull().sum()
+        missing = missing[missing > 0]
 
-        quality = pd.DataFrame({
-            "Column": df.columns.astype(str),
-            "Missing Values": df.isna().sum().values,
-            "Missing Percentage": (
-                df.isna().mean().values * 100
-            ).round(2)
-        })
-
-        st.dataframe(quality, use_container_width=True)
-
-        st.subheader("Numerical Descriptive Statistics")
-
-        numeric_df = df.select_dtypes(include=np.number)
-
-        if not numeric_df.empty:
+        if len(missing):
             st.dataframe(
-                numeric_df.describe().round(2),
+                missing.rename("Missing Count"),
                 use_container_width=True
             )
         else:
-            st.info("No numerical columns detected.")
+            st.success("No missing values detected.")
 
-        st.subheader("Accident Trends")
+        st.subheader("Statistical Summary")
+        numeric = df.select_dtypes(include="number")
 
-        date_col = find_column(
-            df,
-            ["date", "accident_date", "incident_date"]
+        if not numeric.empty:
+            st.dataframe(
+                numeric.describe().T,
+                use_container_width=True
+            )
+        else:
+            st.info("No numeric columns found.")
+
+        st.subheader("Category Analysis")
+
+        categorical_columns = df.select_dtypes(
+            include=["object", "category"]
+        ).columns.tolist()
+
+        if categorical_columns:
+            selected_column = st.selectbox(
+                "Select category column",
+                categorical_columns
+            )
+
+            top_values = find_top_categories(
+                df,
+                selected_column
+            )
+
+            if isinstance(top_values, dict) and "error" not in top_values:
+                st.bar_chart(pd.Series(top_values))
+
+        st.subheader("Dataset Comparison")
+
+        comparison = compare_years(datasets)
+
+        st.dataframe(
+            pd.DataFrame(
+                list(comparison.items()),
+                columns=["Dataset", "Record Count"]
+            ),
+            use_container_width=True
         )
 
-        if date_col:
 
-            dates = pd.to_datetime(
-                df[date_col],
-                errors="coerce",
-                dayfirst=True
-            )
+# STAGE 4 MAP
+elif page == "Stage 4 - GPS Hotspot Map":
 
-            valid_dates = dates.dropna()
+    st.header("Stage 4: GPS Hotspot Map")
 
-            if not valid_dates.empty:
+    map_path = "Multan_Hotspot_Map.html"
 
-                monthly = (
-                    valid_dates.dt.to_period("M")
-                    .value_counts()
-                    .sort_index()
-                )
+    if os.path.exists(map_path):
+        with open(map_path, "r", encoding="utf-8") as f:
+            map_html = f.read()
 
-                monthly_df = pd.DataFrame({
-                    "Month": monthly.index.astype(str),
-                    "Accidents": monthly.values
-                })
-
-                fig = px.line(
-                    monthly_df,
-                    x="Month",
-                    y="Accidents",
-                    markers=True,
-                    title="Monthly Accident Trend"
-                )
-
-                st.plotly_chart(fig, use_container_width=True)
-
-                weekday = (
-                    valid_dates.dt.day_name()
-                    .value_counts()
-                )
-
-                weekday_df = pd.DataFrame({
-                    "Weekday": weekday.index,
-                    "Accidents": weekday.values
-                })
-
-                fig2 = px.bar(
-                    weekday_df,
-                    x="Weekday",
-                    y="Accidents",
-                    title="Accidents by Weekday"
-                )
-
-                st.plotly_chart(fig2, use_container_width=True)
-
-            else:
-                st.warning("Date column found, but no valid dates.")
-
-        else:
-            st.info(
-                "No date column detected. Monthly trends cannot "
-                "be calculated until the date column is mapped."
-            )
-
-        st.subheader("Accident Causes")
-
-        cause_col = find_column(
-            df,
-            ["cause", "reason", "accident_type"]
+        components.html(
+            map_html,
+            height=750,
+            scrolling=True
         )
-
-        if cause_col:
-
-            causes = (
-                df[cause_col]
-                .fillna("Unknown")
-                .astype(str)
-                .value_counts()
-                .head(15)
-                .reset_index()
-            )
-
-            causes.columns = ["Cause", "Records"]
-
-            fig3 = px.bar(
-                causes,
-                x="Records",
-                y="Cause",
-                orientation="h",
-                title="Most Frequently Recorded Causes"
-            )
-
-            st.plotly_chart(fig3, use_container_width=True)
-
-        else:
-            st.info("No accident cause column detected.")
-
-        show_download(quality, "data_quality_report.csv")
-
-
-# ---------------------------------------
-# STAGE 4 - GPS HOTSPOT ANALYSIS
-# ---------------------------------------
-
-elif page == "Stage 4 - GPS Hotspot Analysis":
-
-    st.header("📍 Stage 4: GPS Hotspot Analysis")
-
-    if not st.session_state.datasets:
-
-        st.warning("Upload your GPS dataset first.")
 
     else:
-
-        selected_file = st.selectbox(
-            "Select GPS dataset",
-            list(st.session_state.datasets.keys())
+        st.warning(
+            "The original hotspot map HTML file was not found "
+            "in the application folder."
         )
 
-        df = st.session_state.datasets[selected_file].copy()
-
-        latitude_col = find_column(
-            df, ["latitude", "lat"]
+        map_file = st.file_uploader(
+            "Upload Multan_Hotspot_Map.html",
+            type=["html"]
         )
 
-        longitude_col = find_column(
-            df, ["longitude", "long", "lon", "lng"]
-        )
-
-        if latitude_col and longitude_col:
-
-            df["latitude_numeric"] = pd.to_numeric(
-                df[latitude_col], errors="coerce"
+        if map_file:
+            map_html = map_file.read().decode(
+                "utf-8",
+                errors="replace"
             )
 
-            df["longitude_numeric"] = pd.to_numeric(
-                df[longitude_col], errors="coerce"
+            components.html(
+                map_html,
+                height=750,
+                scrolling=True
             )
 
-            gps = df.dropna(
-                subset=["latitude_numeric", "longitude_numeric"]
-            ).copy()
 
-            gps = gps[
-                gps["latitude_numeric"].between(-90, 90)
-                & gps["longitude_numeric"].between(-180, 180)
-            ]
-
-            st.metric(
-                "Records with Valid Coordinates",
-                f"{len(gps):,}"
-            )
-
-            if not gps.empty:
-
-                st.subheader("Accident Location Map")
-
-                st.map(
-                    gps.rename(columns={
-                        "latitude_numeric": "latitude",
-                        "longitude_numeric": "longitude"
-                    }),
-                    latitude="latitude",
-                    longitude="longitude",
-                    size=15
-                )
-
-                st.subheader("Location Data")
-                st.dataframe(gps.head(100), use_container_width=True)
-
-                show_download(
-                    gps,
-                    "validated_gps_accident_records.csv"
-                )
-
-            else:
-                st.warning("No valid GPS coordinates found.")
-
-        else:
-            st.error(
-                "Latitude and longitude columns were not detected. "
-                "Check the uploaded file's column names."
-            )
-
-    st.warning(
-        "Important: Accident concentration is not the same as "
-        "actual accident risk. Traffic volume and road exposure "
-        "data are required for risk-rate calculations."
-    )
-
-
-# ---------------------------------------
 # AI AGENT
-# ---------------------------------------
-
 elif page == "AI Agent":
 
-    st.header("🤖 Road Accident Intelligence Agent")
+    st.header("🤖 Multan Accident Intelligence Agent")
 
     st.write(
-        "Ask questions about your uploaded accident datasets."
+        "Ask questions about your uploaded accident datasets. "
+        "The agent analyzes available data and provides evidence-based answers."
     )
 
-    if not st.session_state.datasets:
-
-        st.warning("Upload datasets before asking questions.")
+    if not datasets:
+        st.warning(
+            "Please upload the accident datasets first "
+            "using the Upload Data section."
+        )
 
     else:
-
         question = st.text_area(
-            "Enter your question",
+            "Ask your question",
             placeholder=(
-                "Example: Which year has the highest number "
-                "of recorded accidents?"
+                "Examples:\n"
+                "How many accident records are available?\n"
+                "How many missing values are present?\n"
+                "Which dataset has the most records?\n"
+                "How many duplicate records exist?"
             )
         )
 
-        api_key = st.text_input(
-            "Gemini API Key",
-            type="password",
-            help="Use your own Gemini API key. Do not publish it."
-        )
+        if st.button("Analyze Question", type="primary"):
 
-        if st.button("Analyze with AI"):
+            if question.strip():
 
-            if not question.strip():
+                with st.spinner("Analyzing available accident data..."):
 
-                st.warning("Please enter a question.")
+                    try:
+                        result = answer_question(
+                            question,
+                            datasets
+                        )
 
-            elif not api_key:
+                        st.subheader("Agent Response")
+                        st.write(result["answer"])
 
-                st.warning("Enter a Gemini API key to use the AI Agent.")
+                        st.subheader("Supporting Evidence")
+
+                        if result.get("evidence"):
+                            for item in result["evidence"]:
+                                st.write(f"• {item}")
+                        else:
+                            st.info("No additional evidence returned.")
+
+                        st.subheader("Limitations")
+                        st.caption(result.get("limitation", "Not specified."))
+
+                    except Exception as e:
+                        st.error(f"Agent error: {e}")
 
             else:
+                st.warning("Please enter a question.")
 
-                try:
+        st.divider()
+        st.subheader("Available Analysis Tools")
 
-                    from google import genai
-
-                    client = genai.Client(api_key=api_key)
-
-                    summaries = {}
-
-                    for name, df in st.session_state.datasets.items():
-
-                        summaries[name] = {
-                            "shape": list(df.shape),
-                            "columns": list(map(str, df.columns)),
-                            "sample": df.head(5).to_dict(
-                                orient="records"
-                            ),
-                            "numeric_summary": (
-                                df.select_dtypes(include=np.number)
-                                .describe()
-                                .to_dict()
-                            )
-                        }
-
-                    prompt = f"""
-You are a road accident data analysis assistant
-for Traffic Police Multan.
-
-Answer only using the supplied dataset summaries.
-
-User question:
-{question}
-
-Dataset information:
-{summaries}
-
-Rules:
-1. Never invent statistics or records.
-2. Clearly state when information is unavailable.
-3. Distinguish accident concentration from actual risk.
-4. Explain results in simple language.
-5. Mention limitations of the available data.
-"""
-
-                    response = client.models.generate_content(
-                        model="gemini-2.5-flash",
-                        contents=prompt
-                    )
-
-                    st.subheader("AI Agent Response")
-                    st.write(response.text)
-
-                except Exception as error:
-
-                    st.error(f"AI Agent error: {error}")
+        st.write("""
+        - Dataset summary
+        - Missing value analysis
+        - Duplicate record detection
+        - Category frequency analysis
+        - GPS coordinate validation through analysis tools
+        - Dataset record-count comparison
+        """)
 
 
-# ---------------------------------------
 # ABOUT PROJECT
-# ---------------------------------------
-
 elif page == "About Project":
 
-    st.header("ℹ️ About the FYP")
+    st.header("About the Project")
 
-    st.markdown("""
-    ### Project Title
+    st.write("""
+    **Project Title:**
 
     Statistical Analysis and Risk Prediction of Road Accidents:
     A Data-Driven Decision Support System for Traffic Police Multan.
 
-    ### Research Stages
+    **Study Area:** Multan, Pakistan
 
-    **Stage 1:** Data collection and preparation.
+    **Study Period:** 2023–2025
 
-    **Stage 2:** Data cleaning and preprocessing.
+    **Project Stages:**
 
-    **Stage 3:** Statistical analysis of accident records.
+    1. Accident data collection
+    2. Data preparation and cleaning
+    3. Statistical analysis
+    4. GPS mapping and candidate accident concentration locations
+    5. Decision-support and AI agent development
 
-    **Stage 4:** GPS-based spatial analysis and hotspot identification.
+    **Technologies:**
 
-    **Stage 5:** Predictive modelling and risk analysis.
+    Python, Streamlit, Pandas, NumPy, Plotly,
+    Scikit-learn, HTML, CSS and JavaScript.
 
-    **Stage 6:** AI-powered decision support and reporting.
+    **Important Limitation:**
 
-    ### Intended Users
-
-    - Traffic Police Department
-    - Road Safety Researchers
-    - Urban Planning Authorities
-    - Transport and Safety Analysts
-
-    ### Research Limitation
-
-    A hotspot represents a concentration of recorded accidents.
-    Confirming actual risk requires exposure measures such as
-    traffic volume, road length and vehicle movement.
+    Accident counts and mapped concentrations alone do not
+    establish actual road risk rates. Traffic exposure data
+    is needed for reliable risk-rate estimation.
     """)
 
-st.divider()
+    st.info(
+        "The current AI Agent performs data-driven analysis. "
+        "A trained and validated accident-risk prediction model "
+        "is a separate development task."
+    )
 
-st.caption(
-    "Multan Road Accident Intelligence System | "
-    "Academic Final Year Project | Under Development"
-)
+
+st.sidebar.divider()
+st.sidebar.caption("Multan Road Accident Intelligence | FYP")

@@ -1,18 +1,116 @@
-Multan Road Accident Intelligence System
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multan Road Accident Intelligence</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#17243b}
+header{background:#10294b;color:white;padding:35px 7%}
+header h1{font-size:30px;margin:0 0 12px}
+header p{color:#cbd8eb;line-height:1.6}
+nav{background:#173c68;padding:15px 7%;display:flex;gap:22px;flex-wrap:wrap}
+nav a{color:white;text-decoration:none;font-size:14px}
+main{max-width:1150px;margin:35px auto;padding:0 20px}
+.hero{background:white;padding:28px;border-radius:14px;border:1px solid #e1e8f0}
+.hero h2{color:#153d6b}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin:24px 0}
+.card{background:white;padding:22px;border-radius:12px;border:1px solid #e1e8f0}
+.card h3{color:#164578}
+.card p{color:#526178;line-height:1.6;font-size:14px}
+.btn{display:inline-block;background:#1764a5;color:white;padding:10px 15px;border-radius:7px;text-decoration:none;font-size:14px}
+.warning{background:#fff8e8;border-left:4px solid #d99a24;padding:18px;margin:25px 0;line-height:1.7}
+footer{text-align:center;background:#10294b;color:white;padding:25px;margin-top:40px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>🚦 Multan Road Accident Intelligence</h1>
+<p>A Data-Driven Road Accident Analysis and Decision Support System<br>
+Supporting Traffic Police Multan through Statistical and GPS Analysis.</p>
+</header>
 
-A data-driven decision support system for Traffic Police Multan.
+<nav>
+<a href="#home">Home</a>
+<a href="#modules">Project Modules</a>
+<a href="#data">Research Data</a>
+<a href="#limitations">Research Limitation</a>
+</nav>
 
-Project Modules
+<main id="home">
+<section class="hero">
+<h2>Road Safety Through Data Intelligence</h2>
+<p>This project analyzes road accident records from 2023–2025,
+identifies temporal patterns, examines geographical accident
+concentrations and supports evidence-based road safety decisions.</p>
+<a class="btn" href="#modules">Explore Project</a>
+</section>
 
-1. Stage 3 — Statistical Analysis (2023–2025)
-2. Stage 4 — GPS Accident Hotspot Mapping
-3. AI Agent — Accident Data Assistant
-4. Candidate Location Analysis
+<h2 id="modules">Project Modules</h2>
+<div class="grid">
+<div class="card">
+<h3>📊 Stage 3 — Statistical Analysis</h3>
+<p>Analyze accident records, yearly patterns, causes,
+severity and accident trends.</p>
+<a class="btn" href="README.md">View Research</a>
+</div>
 
-Important Research Limitation
+<div class="card">
+<h3>📍 Stage 4 — GPS Hotspot Mapping</h3>
+<p>Explore geographical accident concentrations
+using GPS coordinates.</p>
+<a class="btn" href="Multan_Hotspot_Map.html">Open GPS Map</a>
+</div>
 
-Accident concentration does not automatically represent accident risk. Traffic volume and road exposure data are required to calculate actual risk rates.
+<div class="card">
+<h3>🤖 AI Accident Data Assistant</h3>
+<p>Proposed natural-language assistant for accident
+data analysis and decision support.</p>
+<a class="btn" href="agent_tools.py">View Agent Tools</a>
+</div>
 
-Status
+<div class="card">
+<h3>📌 Candidate Location Analysis</h3>
+<p>Explore candidate locations for further
+road safety investigation.</p>
+<a class="btn" href="Multan_Candidate_Locations_26.csv">View Locations Data</a>
+</div>
+</div>
 
-Project under development.
+<h2 id="data">Research Data</h2>
+<div class="grid">
+<div class="card">
+<h3>Accident Records 2023</h3>
+<a class="btn" href="Accident%20-%202023(1).xlsx">Open Dataset</a>
+</div>
+<div class="card">
+<h3>Accident Records 2024</h3>
+<a class="btn" href="Accident%20-%202024(1).xlsx">Open Dataset</a>
+</div>
+<div class="card">
+<h3>Accident Records 2025</h3>
+<a class="btn" href="Accident%20-%202025(1).xlsx">Open Dataset</a>
+</div>
+</div>
+
+<section class="warning" id="limitations">
+<strong>Important Research Limitation</strong>
+<p>Accident concentration does not automatically represent
+actual accident risk. Traffic volume, vehicle exposure and
+road-length data are required to calculate reliable risk rates.</p>
+</section>
+
+<div class="card">
+<h3>Project Development Status</h3>
+<p>Under Development — Research, statistical analysis,
+GPS mapping and AI-assisted decision support.</p>
+</div>
+</main>
+
+<footer>
+Multan Road Accident Intelligence System<br>
+Research Project | Traffic Police Multan | 2023–2025
+</footer>
+</body>
+  </html>

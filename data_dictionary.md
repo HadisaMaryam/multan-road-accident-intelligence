@@ -95,4 +95,40 @@ The agent must:
 - Road network information.
 - Weather information.
 - Validated accident prediction models.
--
+-### 10. Verified GPS Dataset Columns
+
+| Column | Meaning |
+|---|---|
+| record_id | Unique accident record identifier |
+| year | Accident year |
+| latitude | GPS latitude |
+| longitude | GPS longitude |
+| area_label | Recorded area category |
+| cause | Recorded accident cause |
+| time_slot | Recorded accident time slot |
+| fatal | Fatal indicator (0/1) |
+| candidate_rank | Associated candidate rank |
+| flag | Additional record flag |
+
+### 11. Verified Candidate Location Columns
+
+| Column | Meaning |
+|---|---|
+| rank | Candidate ranking |
+| tier | Candidate priority category |
+| latitude | Candidate latitude |
+| longitude | Candidate longitude |
+| radius_m | Analysis radius in meters |
+| accidents | Recorded accidents |
+| years_present | Number of years represented |
+| n2023 | Accident count in 2023 |
+| n2024 | Accident count in 2024 |
+| n2025 | Accident count in 2025 |
+| fatal | Fatal indicator/count as recorded |
+| fatal_share | Recorded fatal share |
+| deaths | Recorded deaths |
+| injured | Recorded injuries |
+| top_cause | Most frequent recorded cause |
+| top_area_label | Associated area category |
+
+Note: These descriptions follow the actual CSV headers. Their calculation methodology will be verified separately.

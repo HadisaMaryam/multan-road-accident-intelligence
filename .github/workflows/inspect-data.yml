@@ -1,0 +1,37 @@
+name: Inspect Accident Excel Columns
+
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Python and openpyxl
+        run: |
+          python -m pip install openpyxl
+
+      - name: Inspect Excel files
+        run: |
+          python - <<'PY'
+          import glob
+          from openpyxl import load_workbook
+
+          files = glob.glob("*.xlsx")
+
+          for file in sorted(files):
+              print("\nFILE:", file)
+              workbook = load_workbook(file, read_only=True, data_only=True)
+
+              for sheet in workbook.worksheets:
+                  print("SHEET:", sheet.title)
+                  rows = sheet.iter_rows(values_only=True)
+                  header = next(rows, None)
+                  print("COLUMNS:", header)
+
+              workbook.close()
+          PY
